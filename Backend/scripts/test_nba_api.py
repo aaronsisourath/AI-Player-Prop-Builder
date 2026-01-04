@@ -2,11 +2,10 @@ import pandas as pd
 from nba_api.stats.endpoints import playergamelog
 
 # Load your CSV with player names and IDs
-# CSV columns: 'full_name', 'id'
 players_df = pd.read_csv("nba_active_players_2025_26.csv")
 
 # Ask the user for a player name
-player_name = input("Enter the player name (e.g., LeBron James): ")
+player_name = input("Enter player name: ")
 
 # Find the player ID
 player_row = players_df[players_df['full_name'].str.lower() == player_name.lower()]
