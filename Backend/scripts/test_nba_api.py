@@ -11,7 +11,7 @@ player_name = input("Enter player name: ")
 player_row = players_df[players_df['full_name'].str.lower() == player_name.lower()]
 
 if player_row.empty:
-    print(f"Player '{player_name}' not found in CSV!")
+    print(f"Player '{player_name}' not found!")
     exit()
     
 player_id = str(player_row.iloc[0]['id'])
