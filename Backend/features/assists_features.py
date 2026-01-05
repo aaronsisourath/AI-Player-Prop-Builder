@@ -1,4 +1,4 @@
-from Backend.features.base_features import build_base_features
+from .base_features import build_base_features
 
 def build_assists_features(df):
     df["minutes"] = df["minutes"].replace(0, 1)

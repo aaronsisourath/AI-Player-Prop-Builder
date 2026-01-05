@@ -26,8 +26,7 @@ def build_base_features(
         
         df[f"std_{stat_col}_last_{w}"] = (
             shifted_stat.groupby(df[player_col])
-            .rolling(w)
-            .mean()
+            .rolling(w).std()
             .reset_index(level=0, drop=True)
         )
         
