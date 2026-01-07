@@ -1,6 +1,3 @@
-"""
-Script to build features for a player's game log data
-"""
 import pandas as pd
 import sys
 import os
@@ -15,16 +12,6 @@ from features.points_features import build_points_features
 from features.rebounds_features import build_rebounds_features
 
 def build_all_features(df: pd.DataFrame, prop_type: str = 'all'):
-    """
-    Build features for player data based on prop type
-    
-    Args:
-        df: Preprocessed game log DataFrame
-        prop_type: 'points', 'assists', 'rebounds', or 'all'
-    
-    Returns:
-        DataFrame with features added
-    """
     df = df.copy()
     
     # Replace 0 minutes with 1 to avoid division errors
@@ -45,16 +32,6 @@ def build_all_features(df: pd.DataFrame, prop_type: str = 'all'):
     return df
 
 def get_latest_features(df: pd.DataFrame, prop_type: str):
-    """
-    Get the most recent game's features for prediction
-    
-    Args:
-        df: DataFrame with all features built
-        prop_type: The stat to focus on
-    
-    Returns:
-        Dictionary with latest features
-    """
     if df is None or df.empty:
         return None
     

@@ -1,21 +1,8 @@
-"""
-Script to fetch and preprocess NBA player game log data
-"""
 import pandas as pd
 from nba_api.stats.endpoints import playergamelog
 from datetime import datetime
 
 def fetch_player_gamelog(player_id: str, season: str = '2024-25'):
-    """
-    Fetch game log for a player from NBA API
-    
-    Args:
-        player_id: NBA player ID (as string)
-        season: Season in format 'YYYY-YY' (e.g., '2024-25')
-    
-    Returns:
-        DataFrame with game log data
-    """
     try:
         log = playergamelog.PlayerGameLog(player_id=player_id, season=season)
         df = log.get_data_frames()[0]
@@ -25,11 +12,6 @@ def fetch_player_gamelog(player_id: str, season: str = '2024-25'):
         return None
 
 def preprocess_gamelog(df: pd.DataFrame):
-    """
-    Preprocess NBA API game log data to match feature builder expectations
-    
-    Maps NBA API column names to standardized names and cleans data
-    """
     if df is None or df.empty:
         return None
     
@@ -82,10 +64,6 @@ def preprocess_gamelog(df: pd.DataFrame):
     return df
 
 def extract_opponent(matchup_str: str):
-    """
-    Extract opponent team abbreviation from matchup string
-    Examples: "LAL vs. BOS" -> "BOS", "LAL @ BOS" -> "BOS"
-    """
     if pd.isna(matchup_str):
         return None
     
@@ -98,10 +76,6 @@ def extract_opponent(matchup_str: str):
         return None
 
 def convert_minutes_to_float(minutes_str):
-    """
-    Convert minutes from "MM:SS" format to float
-    Example: "35:30" -> 35.5
-    """
     if pd.isna(minutes_str) or minutes_str == '' or minutes_str == 0:
         return 0.0
     
@@ -122,16 +96,6 @@ def convert_minutes_to_float(minutes_str):
         return 0.0
 
 def get_player_data(player_id: str, season: str = '2024-25'):
-    """
-    Main function to fetch and preprocess player data
-    
-    Args:
-        player_id: NBA player ID
-        season: Season to fetch
-    
-    Returns:
-        Preprocessed DataFrame ready for feature building
-    """
     print(f"Fetching data for player {player_id}, season {season}...")
     raw_df = fetch_player_gamelog(player_id, season)
     
