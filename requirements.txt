@@ -1,0 +1,24 @@
+# NBA Player Props Backend Dependencies
+# Save this to: requirements.txt (project root)
+
+# Core ML & Data
+pandas>=2.0.0
+numpy>=1.24.0
+scikit-learn>=1.3.0
+xgboost>=2.0.0
+
+# NBA Data
+nba-api>=1.4.1
+
+# AI/LLM
+google-generativeai>=0.3.0
+
+# API
+flask>=3.0.0
+flask-cors>=4.0.0
+
+# Environment
+python-dotenv>=1.0.0
+
+# Optional but recommended
+requests>=2.31.0
