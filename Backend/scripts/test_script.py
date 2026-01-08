@@ -3,7 +3,7 @@ Test script to verify the entire data pipeline works
 Run this from the Backend/scripts/ directory
 """
 import pandas as pd
-from fetch_player_data import get_player_data
+from Backend.scripts.fetch_player_data import get_player_data
 from build_player_features import build_all_features, get_latest_features
 
 def test_pipeline():

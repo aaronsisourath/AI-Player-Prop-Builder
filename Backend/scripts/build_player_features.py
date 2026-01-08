@@ -85,7 +85,7 @@ def get_latest_features(df: pd.DataFrame, prop_type: str):
 
 if __name__ == "__main__":
     # Example usage
-    from Backend.test.fetch_player_data import get_player_data
+    from Backend.scripts.fetch_player_data import get_player_data
     
     # Test with a player
     player_id = "2544"  # LeBron James as example
