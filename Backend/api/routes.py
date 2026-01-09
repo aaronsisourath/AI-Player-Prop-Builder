@@ -10,7 +10,8 @@ project_dir = os.path.dirname(backend_dir)
 sys.path.insert(0, backend_dir)
 sys.path.insert(0, project_dir)
 
-from Backend.api.app import app
+# Import the app object
+from app import app
 
 # Import prediction function with proper path handling
 scripts_dir = os.path.join(backend_dir, 'scripts')
@@ -21,7 +22,6 @@ from predict_with_explanation import get_prediction_with_explanation
 # Load players data once at startup
 def load_players_csv():
     """Load players CSV with proper path resolution"""
-    # Try multiple possible locations
     possible_paths = [
         os.path.join(backend_dir, 'scripts', 'nba_active_players_2025_26.csv'),
         os.path.join(project_dir, 'Backend', 'scripts', 'nba_active_players_2025_26.csv'),
@@ -43,6 +43,7 @@ PLAYERS_DF, PLAYERS_CSV_PATH = load_players_csv()
 
 @app.route('/api/players/search', methods=['GET'])
 def search_players():
+    """Search for players by name"""
     if PLAYERS_DF is None:
         return jsonify({'error': 'Players database not loaded'}), 500
     
@@ -77,6 +78,7 @@ def search_players():
 
 @app.route('/api/players/<player_id>', methods=['GET'])
 def get_player(player_id):
+    """Get a specific player by ID"""
     if PLAYERS_DF is None:
         return jsonify({'error': 'Players database not loaded'}), 500
     
@@ -99,38 +101,13 @@ def get_player(player_id):
 
 @app.route('/api/predict', methods=['POST'])
 def predict_prop():
-    """
-    Make a prediction for a player prop
-    
-    Request body (JSON):
-    {
-        "player_name": "LeBron James",
-        "player_id": "2544",
-        "prop_type": "points",
-        "prop_line": 25.5
-    }
-    
-    Response:
-    {
-        "success": true,
-        "player_name": "LeBron James",
-        "prop_type": "points",
-        "prop_line": 25.5,
-        "prediction": 27.3,
-        "recommendation": "OVER",
-        "confidence": 1.8,
-        "explanation": "AI-generated explanation...",
-        "context": {...}
-    }
-    """
+    """Make a prediction for a player prop"""
     try:
-        # Parse request
         data = request.get_json()
         
         if not data:
             return jsonify({'error': 'Request body is required'}), 400
         
-        # Validate required fields
         required_fields = ['player_name', 'player_id', 'prop_type', 'prop_line']
         missing_fields = [field for field in required_fields if field not in data]
         
@@ -144,22 +121,18 @@ def predict_prop():
         prop_type = data['prop_type'].lower()
         prop_line = float(data['prop_line'])
         
-        # Validate prop type
         if prop_type not in ['points', 'assists', 'rebounds']:
             return jsonify({
                 'error': 'prop_type must be one of: points, assists, rebounds'
             }), 400
         
-        # Validate prop line
         if prop_line <= 0:
             return jsonify({
                 'error': 'prop_line must be greater than 0'
             }), 400
         
-        # Get Google API key
         api_key = app.config.get('GOOGLE_API_KEY')
         
-        # Make prediction
         result = get_prediction_with_explanation(
             player_name=player_name,
             player_id=player_id,
@@ -197,11 +170,7 @@ def predict_prop():
 
 @app.route('/api/models/status', methods=['GET'])
 def models_status():
-    """
-    Check which models are trained and available
-    
-    Example: /api/models/status
-    """
+    """Check which models are trained and available"""
     models_dir = os.path.join(backend_dir, 'models')
     
     status = {}
@@ -219,7 +188,6 @@ def models_status():
     })
 
 
-# Error handlers
 @app.errorhandler(404)
 def not_found(error):
     return jsonify({'error': 'Endpoint not found'}), 404
