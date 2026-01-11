@@ -9,10 +9,10 @@ load_dotenv()
 # Create Flask app
 app = Flask(__name__)
 
-# Enable CORS for frontend access
+# Enable CORS for ALL origins (for local development)
 CORS(app, resources={
     r"/api/*": {
-        "origins": ["http://localhost:3000", "http://localhost:5173"],
+        "origins": "*",  # Allow all origins for local development
         "methods": ["GET", "POST", "OPTIONS"],
         "allow_headers": ["Content-Type"]
     }
