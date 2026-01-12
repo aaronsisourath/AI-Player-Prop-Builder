@@ -1,6 +1,23 @@
 import pandas as pd
-from nba_api.stats.endpoints import playergamelog
+from nba_api.stats.endpoints import playergamelog, commonplayerinfo
 from datetime import datetime
+
+def fetch_player_info(player_id: str):
+    """Fetch player's current team and position"""
+    try:
+        player_info = commonplayerinfo.CommonPlayerInfo(player_id=player_id)
+        df = player_info.get_data_frames()[0]
+        
+        if df.empty:
+            return None, None
+        
+        team_abbr = df['TEAM_ABBREVIATION'].iloc[0] if 'TEAM_ABBREVIATION' in df.columns else None
+        position = df['POSITION'].iloc[0] if 'POSITION' in df.columns else None
+        
+        return team_abbr, position
+    except Exception as e:
+        print(f"Error fetching player info: {e}")
+        return None, None
 
 def fetch_player_gamelog(player_id: str, season: str = '2024-25'):
     try:
@@ -126,6 +143,12 @@ if __name__ == "__main__":
     
     player_id = str(player_row.iloc[0]['id'])
     print(f"Found player ID: {player_id}")
+    
+    # Fetch player info
+    team, position = fetch_player_info(player_id)
+    print(f"\nPlayer Info:")
+    print(f"  Team: {team}")
+    print(f"  Position: {position}")
     
     # Fetch and preprocess data
     df = get_player_data(player_id, season='2024-25')

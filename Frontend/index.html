@@ -53,6 +53,14 @@
             </svg>
         );
 
+        const BarChart = ({ size = 24 }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="12" y1="20" x2="12" y2="10"></line>
+                <line x1="18" y1="20" x2="18" y2="4"></line>
+                <line x1="6" y1="20" x2="6" y2="16"></line>
+            </svg>
+        );
+
         function NBAPlayerProps() {
             const [searchTerm, setSearchTerm] = useState('');
             const [players, setPlayers] = useState([]);
@@ -177,11 +185,11 @@
             ];
 
             return (
-                <div className="min-h-screen bg-gradient-to-br from-blue-900 via-purple-900 to-indigo-900 p-8">
-                    <div className="max-w-4xl mx-auto">
+                <div className="min-h-screen bg-gradient-to-br from-blue-900 via-purple-900 to-indigo-900 p-4 md:p-8">
+                    <div className="max-w-6xl mx-auto">
                         {/* Header */}
                         <div className="text-center mb-8">
-                            <h1 className="text-5xl font-bold text-white mb-2">🏀 NBA Player Props</h1>
+                            <h1 className="text-4xl md:text-5xl font-bold text-white mb-2">🏀 NBA Player Props</h1>
                             <p className="text-blue-200 text-lg">AI-Powered Prediction Engine</p>
                             <div className="mt-4 flex items-center justify-center gap-2">
                                 {apiHealth ? (
@@ -199,7 +207,7 @@
                         </div>
 
                         {/* Main Card */}
-                        <div className="bg-white rounded-2xl shadow-2xl p-8">
+                        <div className="bg-white rounded-2xl shadow-2xl p-6 md:p-8">
                             {/* Player Search */}
                             <div className="mb-6">
                                 <label className="block text-sm font-semibold text-gray-700 mb-2">
@@ -214,13 +222,13 @@
                                         value={searchTerm}
                                         onChange={handleSearchChange}
                                         placeholder="Start typing player name..."
-                                        className="w-full pl-10 pr-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:outline-none"
+                                        className="w-full pl-10 pr-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:outline-none transition"
                                     />
                                 </div>
                                 
                                 {/* Search Results */}
                                 {players.length > 0 && (
-                                    <div className="mt-2 bg-white border-2 border-gray-200 rounded-lg max-h-60 overflow-y-auto">
+                                    <div className="mt-2 bg-white border-2 border-gray-200 rounded-lg max-h-60 overflow-y-auto shadow-lg">
                                         {players.map(player => (
                                             <button
                                                 key={player.id}
@@ -255,14 +263,14 @@
                                 <label className="block text-sm font-semibold text-gray-700 mb-2">
                                     Stat Type
                                 </label>
-                                <div className="grid grid-cols-3 gap-2">
+                                <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
                                     {statTypes.map(stat => (
                                         <button
                                             key={stat.value}
                                             onClick={() => setStatType(stat.value)}
                                             className={`py-3 px-4 rounded-lg font-semibold transition ${
                                                 statType === stat.value
-                                                    ? 'bg-blue-600 text-white'
+                                                    ? 'bg-blue-600 text-white shadow-lg'
                                                     : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                             }`}
                                         >
@@ -283,7 +291,7 @@
                                     value={line}
                                     onChange={(e) => setLine(e.target.value)}
                                     placeholder="Enter line (e.g., 25.5)"
-                                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:outline-none"
+                                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:outline-none transition"
                                 />
                             </div>
 
@@ -291,7 +299,7 @@
                             <button
                                 onClick={handlePredict}
                                 disabled={loading || !selectedPlayer || !line}
-                                className="w-full bg-gradient-to-r from-blue-600 to-purple-600 text-white py-4 rounded-lg font-bold text-lg hover:from-blue-700 hover:to-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition flex items-center justify-center gap-2"
+                                className="w-full bg-gradient-to-r from-blue-600 to-purple-600 text-white py-4 rounded-lg font-bold text-lg hover:from-blue-700 hover:to-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition flex items-center justify-center gap-2 shadow-xl"
                             >
                                 {loading ? (
                                     <span>Processing...</span>
@@ -315,28 +323,145 @@
 
                             {/* Prediction Results */}
                             {prediction && (
-                                <div className="mt-6 p-6 bg-gradient-to-br from-green-50 to-blue-50 rounded-xl border-2 border-green-200">
-                                    <h3 className="text-2xl font-bold text-gray-800 mb-4">Prediction Results</h3>
-                                    
-                                    <div className="grid grid-cols-2 gap-4 mb-4">
-                                        <div className="bg-white p-4 rounded-lg">
-                                            <div className="text-sm text-gray-600 mb-1">Prediction</div>
-                                            <div className="text-3xl font-bold text-blue-600">
-                                                {prediction.prediction}
+                                <div className="mt-6 space-y-4">
+                                    {/* Prediction Header */}
+                                    <div className="p-6 bg-gradient-to-br from-green-50 to-blue-50 rounded-xl border-2 border-green-200">
+                                        <h3 className="text-2xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+                                            <BarChart />
+                                            Prediction Results
+                                        </h3>
+                                        
+                                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                            <div className="bg-white p-4 rounded-lg shadow-sm">
+                                                <div className="text-sm text-gray-600 mb-1">Prediction</div>
+                                                <div className={`text-3xl font-bold ${
+                                                    prediction.prediction === 'OVER' ? 'text-green-600' : 'text-red-600'
+                                                }`}>
+                                                    {prediction.prediction}
+                                                </div>
                                             </div>
-                                        </div>
-                                        <div className="bg-white p-4 rounded-lg">
-                                            <div className="text-sm text-gray-600 mb-1">Confidence</div>
-                                            <div className="text-3xl font-bold text-green-600">
-                                                {(prediction.confidence * 100).toFixed(1)}%
+                                            <div className="bg-white p-4 rounded-lg shadow-sm">
+                                                <div className="text-sm text-gray-600 mb-1">Predicted Value</div>
+                                                <div className="text-3xl font-bold text-blue-600">
+                                                    {prediction.predicted_value}
+                                                </div>
+                                            </div>
+                                            <div className="bg-white p-4 rounded-lg shadow-sm">
+                                                <div className="text-sm text-gray-600 mb-1">Confidence</div>
+                                                <div className="text-3xl font-bold text-purple-600">
+                                                    {(prediction.confidence * 100).toFixed(0)}%
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
 
+                                    {/* Recent Game Performance Charts */}
+                                    {prediction.recent_games && (
+                                        <div className="bg-white p-6 rounded-xl border-2 border-gray-200 shadow-lg">
+                                            <div className="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
+                                                <BarChart size={20} />
+                                                Recent Performance Analysis
+                                            </div>
+                                            
+                                            {/* Last 5 Games */}
+                                            <div className="mb-6 pb-6 border-b border-gray-200">
+                                                <div className="flex items-center justify-between mb-3">
+                                                    <span className="text-sm font-semibold text-gray-700">Last 5 Games</span>
+                                                    <span className="text-sm text-gray-600 bg-gray-100 px-3 py-1 rounded-full">
+                                                        Avg: {prediction.recent_games.last_5_avg?.toFixed(1) || 'N/A'}
+                                                    </span>
+                                                </div>
+                                                <div className="flex gap-3 items-end h-32">
+                                                    {prediction.recent_games.last_5?.map((game, idx) => {
+                                                        const maxValue = Math.max(...prediction.recent_games.last_5, parseFloat(line) * 1.5);
+                                                        const heightPercent = (game / maxValue) * 100;
+                                                        const isOver = game >= parseFloat(line);
+                                                        
+                                                        return (
+                                                            <div key={idx} className="flex-1 flex flex-col items-center">
+                                                                <div className="w-full relative group">
+                                                                    <div 
+                                                                        className={`w-full rounded-t-lg transition-all ${
+                                                                            isOver ? 'bg-green-500 hover:bg-green-600' : 'bg-red-500 hover:bg-red-600'
+                                                                        } flex items-end justify-center pb-2`}
+                                                                        style={{height: `${Math.max(heightPercent, 20)}px`}}
+                                                                    >
+                                                                        <span className="text-white text-xs font-bold">{game}</span>
+                                                                    </div>
+                                                                    <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white px-2 py-1 rounded text-xs opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+                                                                        Game {5-idx}: {game}
+                                                                    </div>
+                                                                </div>
+                                                                <div className="text-center text-xs text-gray-500 mt-2 font-semibold">G{5-idx}</div>
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </div>
+
+                                            {/* Last 10 Games */}
+                                            <div className="mb-6 pb-6 border-b border-gray-200">
+                                                <div className="flex items-center justify-between mb-3">
+                                                    <span className="text-sm font-semibold text-gray-700">Last 10 Games</span>
+                                                    <span className="text-sm text-gray-600 bg-gray-100 px-3 py-1 rounded-full">
+                                                        Avg: {prediction.recent_games.last_10_avg?.toFixed(1) || 'N/A'}
+                                                    </span>
+                                                </div>
+                                                <div className="flex gap-1.5 items-end h-24">
+                                                    {prediction.recent_games.last_10?.map((game, idx) => {
+                                                        const maxValue = Math.max(...prediction.recent_games.last_10, parseFloat(line) * 1.5);
+                                                        const heightPercent = (game / maxValue) * 100;
+                                                        const isOver = game >= parseFloat(line);
+                                                        
+                                                        return (
+                                                            <div key={idx} className="flex-1 flex flex-col items-center">
+                                                                <div className="w-full relative group">
+                                                                    <div 
+                                                                        className={`w-full rounded-t transition-all ${
+                                                                            isOver ? 'bg-green-400 hover:bg-green-500' : 'bg-red-400 hover:bg-red-500'
+                                                                        } flex items-end justify-center pb-1`}
+                                                                        style={{height: `${Math.max(heightPercent, 16)}px`}}
+                                                                    >
+                                                                        <span className="text-white text-xs font-bold">{game}</span>
+                                                                    </div>
+                                                                    <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white px-2 py-1 rounded text-xs opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10">
+                                                                        Game {10-idx}: {game}
+                                                                    </div>
+                                                                </div>
+                                                                <div className="text-center text-xs text-gray-400 mt-1.5">{10-idx}</div>
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </div>
+
+                                            {/* Hit Rate */}
+                                            {prediction.recent_games.hit_rate !== undefined && prediction.recent_games.hit_rate !== null && (
+                                                <div className="bg-gradient-to-r from-blue-50 to-purple-50 p-4 rounded-lg">
+                                                    <div className="flex items-center justify-between">
+                                                        <div>
+                                                            <div className="text-sm text-gray-600 mb-1">Hit Rate (Over {line})</div>
+                                                            <div className="text-xs text-gray-500">
+                                                                {Math.round(prediction.recent_games.hit_rate * 10)} of last 10 games went over
+                                                            </div>
+                                                        </div>
+                                                        <div className="text-3xl font-bold text-blue-600">
+                                                            {(prediction.recent_games.hit_rate * 100).toFixed(0)}%
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+
+                                    {/* AI Analysis */}
                                     {prediction.explanation && (
-                                        <div className="bg-white p-4 rounded-lg">
-                                            <div className="text-sm font-semibold text-gray-700 mb-2">Analysis</div>
-                                            <div className="text-gray-700 whitespace-pre-wrap">
+                                        <div className="bg-white p-6 rounded-xl border-2 border-gray-200 shadow-lg">
+                                            <div className="text-lg font-bold text-gray-800 mb-3 flex items-center gap-2">
+                                                <TrendingUp size={20} />
+                                                AI Analysis
+                                            </div>
+                                            <div className="text-gray-700 leading-relaxed whitespace-pre-wrap">
                                                 {prediction.explanation}
                                             </div>
                                         </div>
@@ -347,7 +472,8 @@
 
                         {/* Footer */}
                         <div className="text-center mt-8 text-blue-200 text-sm">
-                            Powered by AI • Real-time NBA Data
+                            <p>Powered by AI • Real-time NBA Data</p>
+                            <p className="text-xs mt-1 text-blue-300">Predictions are for informational purposes only</p>
                         </div>
                     </div>
                 </div>

@@ -9,7 +9,7 @@ from build_player_features import build_all_features
 
 
 def load_model(prop_type: str = 'points'):
-    model_path = f'../models/{prop_type}_model.pkl'
+    model_path = f'../models/{prop_type}_model_for_2025_26.pkl'
     
     if not os.path.exists(model_path):
         raise FileNotFoundError(f"Model not found: {model_path}. Train it first!")
@@ -20,7 +20,7 @@ def load_model(prop_type: str = 'points'):
     return model_data['model'], model_data['feature_names']
 
 
-def predict_stat(player_id: str, prop_type: str = 'points', season: str = '2024-25'):
+def predict_stat(player_id: str, prop_type: str = 'points', season: str = '2024-25', prop_line: float = None):
     # Load model
     model, feature_names = load_model(prop_type)
     
@@ -40,17 +40,29 @@ def predict_stat(player_id: str, prop_type: str = 'points', season: str = '2024-
     # Make prediction
     prediction = model.predict(X)[0]
     
-    # Collect relevant context
+    # Get last 10 games actual stats
+    last_10_games = df_features[prop_type].tail(10).tolist()
+    last_5_games = last_10_games[-5:] if len(last_10_games) >= 5 else last_10_games
+    
+    # Calculate hit rate if prop_line is provided
+    hit_rate = None
+    if prop_line is not None and len(last_10_games) > 0:
+        hits = sum(1 for game in last_10_games if game >= prop_line)
+        hit_rate = hits / len(last_10_games)
+    
+    # Collect relevant context - CONVERT ALL TO NATIVE PYTHON TYPES
     context = {
         'prediction': float(prediction),
-        'recent_avg_5': float(latest.get(f'avg_{prop_type}_last_5', 0)),
-        'recent_avg_10': float(latest.get(f'avg_{prop_type}_last_10', 0)),
-        'std_5': float(latest.get(f'std_{prop_type}_last_5', 0)),
-        'vs_opponent': float(latest.get(f'avg_{prop_type}_vs_opp_last_4', 0)),
-        'per_min': float(latest.get(f'{prop_type}_per_min', 0)),
-        'minutes_avg': float(latest.get('avg_minutes_last_5', 0)),
-        'opponent': latest.get('opponent_team', 'Unknown'),
-        'last_5_games': df_features[prop_type].tail(5).tolist()
+        'recent_avg_5': float(latest.get(f'avg_{prop_type}_last_5', 0)) if pd.notna(latest.get(f'avg_{prop_type}_last_5', 0)) else 0.0,
+        'recent_avg_10': float(latest.get(f'avg_{prop_type}_last_10', 0)) if pd.notna(latest.get(f'avg_{prop_type}_last_10', 0)) else 0.0,
+        'std_5': float(latest.get(f'std_{prop_type}_last_5', 0)) if pd.notna(latest.get(f'std_{prop_type}_last_5', 0)) else 0.0,
+        'vs_opponent': float(latest.get(f'avg_{prop_type}_vs_opp_last_4', 0)) if pd.notna(latest.get(f'avg_{prop_type}_vs_opp_last_4', 0)) else 0.0,
+        'per_min': float(latest.get(f'{prop_type}_per_min', 0)) if pd.notna(latest.get(f'{prop_type}_per_min', 0)) else 0.0,
+        'minutes_avg': float(latest.get('avg_minutes_last_5', 0)) if pd.notna(latest.get('avg_minutes_last_5', 0)) else 0.0,
+        'opponent': str(latest.get('opponent_team', 'Unknown')),
+        'last_5_games': [float(x) if pd.notna(x) else 0.0 for x in last_5_games],
+        'last_10_games': [float(x) if pd.notna(x) else 0.0 for x in last_10_games],
+        'hit_rate': float(hit_rate) if hit_rate is not None else None
     }
     
     return prediction, context
@@ -66,9 +78,6 @@ def generate_explanation(
 ):
     if not api_key:
         return "No API key provided. Set GOOGLE_API_KEY in .env file."
-    
-    # Configure Gemini
-    genai.configure(api_key=api_key)
     
     # Determine recommendation
     recommendation = "OVER" if prediction > prop_line else "UNDER"
@@ -89,6 +98,7 @@ Context:
 - vs {context['opponent']} (last 4 games): {context['vs_opponent']:.1f}
 - Per minute rate: {context['per_min']:.2f}
 - Recent games: {context['last_5_games']}
+- Hit rate over {prop_line}: {context.get('hit_rate', 0)*100:.0f}%
 
 Provide a brief analysis (3-4 sentences) that:
 1. States the recommendation clearly
@@ -99,15 +109,42 @@ Provide a brief analysis (3-4 sentences) that:
 Keep it conversational and useful for someone making a betting decision."""
 
     try:
-        # Use Gemini Flash (free tier)
-        model = genai.GenerativeModel('gemini-1.5-flash')
-        response = model.generate_content(prompt)
+        import requests
         
-        explanation = response.text
+        # Use gemini-2.5-flash (newest stable model from your list)
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
+        
+        headers = {'Content-Type': 'application/json'}
+        
+        data = {
+            "contents": [{
+                "parts": [{"text": prompt}]
+            }]
+        }
+        
+        response = requests.post(url, headers=headers, json=data, timeout=15)
+        response.raise_for_status()
+        
+        result = response.json()
+        explanation = result['candidates'][0]['content']['parts'][0]['text']
+        
         return explanation
     
     except Exception as e:
-        return f"Could not generate explanation: {str(e)}"
+        # Fallback to rule-based explanation
+        diff = abs(prediction - prop_line)
+        confidence = "High" if diff > 3 else "Medium" if diff > 1.5 else "Low"
+        
+        avg_recent = context['recent_avg_5']
+        consistency = "consistent" if context['std_5'] < 3 else "inconsistent"
+        
+        return f"""**{recommendation} {prop_line}** - {confidence} Confidence
+
+The model predicts {prediction:.1f} {prop_type}, which is {diff:.1f} {'above' if prediction > prop_line else 'below'} the line. 
+
+{player_name} has been averaging {avg_recent:.1f} {prop_type} over the last 5 games with {consistency} performance (std dev: {context['std_5']:.1f}). Against this opponent, they've averaged {context['vs_opponent']:.1f} {prop_type} in recent matchups.
+
+This appears to be a {confidence.lower()} confidence play based on recent form and matchup data."""
 
 
 def get_prediction_with_explanation(
@@ -121,15 +158,18 @@ def get_prediction_with_explanation(
     print(f"ANALYZING: {player_name} - {prop_type.upper()} {prop_line}")
     print('='*60)
     
-    # Get prediction
+    # Get prediction (now passing prop_line for hit rate calculation)
     print("\n1. Fetching player data and generating prediction...")
-    prediction, context = predict_stat(player_id, prop_type)
+    prediction, context = predict_stat(player_id, prop_type, prop_line=prop_line)
     
     if prediction is None:
         return {
             'success': False,
             'error': 'Could not fetch player data or make prediction'
         }
+    
+    # Convert prediction to native Python float
+    prediction = float(prediction)
     
     recommendation = "OVER" if prediction > prop_line else "UNDER"
     
@@ -147,16 +187,37 @@ def get_prediction_with_explanation(
     else:
         print("\n2. Skipping AI explanation (no API key provided)")
     
+    # Calculate averages for last 5 and last 10
+    last_5_avg = sum(context['last_5_games']) / len(context['last_5_games']) if context['last_5_games'] else 0.0
+    last_10_avg = sum(context['last_10_games']) / len(context['last_10_games']) if context['last_10_games'] else 0.0
+    
+    # Ensure ALL values are native Python types
     result = {
         'success': True,
-        'player_name': player_name,
-        'prop_type': prop_type,
-        'prop_line': prop_line,
-        'prediction': round(prediction, 1),
-        'recommendation': recommendation,
-        'confidence': abs(prediction - prop_line),
-        'context': context,
-        'explanation': explanation
+        'player_name': str(player_name),
+        'prop_type': str(prop_type),
+        'prop_line': float(prop_line),
+        'prediction': str(recommendation),  # "OVER" or "UNDER"
+        'confidence': float(abs(prediction - prop_line) / prop_line) if prop_line > 0 else 0.5,  # Normalized confidence
+        'predicted_value': round(float(prediction), 1),  # Actual predicted number
+        'recent_games': {
+            'last_5': [float(x) for x in context['last_5_games']],
+            'last_5_avg': float(last_5_avg),
+            'last_10': [float(x) for x in context['last_10_games']],
+            'last_10_avg': float(last_10_avg),
+            'hit_rate': float(context['hit_rate']) if context['hit_rate'] is not None else None
+        },
+        'context': {
+            'prediction': float(context['prediction']),
+            'recent_avg_5': float(context['recent_avg_5']),
+            'recent_avg_10': float(context['recent_avg_10']),
+            'std_5': float(context['std_5']),
+            'vs_opponent': float(context['vs_opponent']),
+            'per_min': float(context['per_min']),
+            'minutes_avg': float(context['minutes_avg']),
+            'opponent': str(context['opponent'])
+        },
+        'explanation': str(explanation) if explanation else None
     }
     
     return result
@@ -218,9 +279,9 @@ def main():
     print("="*60)
     print(f"\nPlayer: {result['player_name']}")
     print(f"Prop: {result['prop_type'].upper()} {result['prop_line']}")
-    print(f"\nPrediction: {result['prediction']} {result['prop_type']}")
-    print(f"Recommendation: {result['recommendation']} {result['prop_line']}")
-    print(f"Difference: {result['confidence']:.1f}")
+    print(f"\nPrediction: {result['predicted_value']} {result['prop_type']}")
+    print(f"Recommendation: {result['prediction']} {result['prop_line']}")
+    print(f"Confidence: {result['confidence']:.1%}")
     
     if result['explanation']:
         print(f"\n--- AI ANALYSIS (Powered by Google Gemini) ---")

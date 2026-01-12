@@ -18,6 +18,7 @@ scripts_dir = os.path.join(backend_dir, 'scripts')
 sys.path.insert(0, scripts_dir)
 
 from predict_with_explanation import get_prediction_with_explanation
+from fetch_player_data import fetch_player_info
 
 # Load players data once at startup
 def load_players_csv():
@@ -60,13 +61,27 @@ def search_players():
         PLAYERS_DF['full_name'].str.lower().str.contains(query, na=False)
     ]
     
-    # Format results
+    # Format results with team and position info
     results = []
     for _, row in matches.head(10).iterrows():
+        player_id = str(row['id'])
+        
+        # Fetch team and position from NBA API
+        team, position = fetch_player_info(player_id)
+        
+        # Format team display
+        team_display = f"{team}" if team else None
+        if position and team:
+            team_display = f"{team} • {position}"
+        elif position:
+            team_display = position
+        
         results.append({
-            'id': str(row['id']),
+            'id': player_id,
             'name': row['full_name'],
-            'team': row.get('team_abbreviation', 'N/A') if pd.notna(row.get('team_abbreviation')) else 'N/A'
+            'team': team_display,
+            'team_abbr': team,
+            'position': position
         })
     
     return jsonify({
@@ -89,12 +104,23 @@ def get_player(player_id):
     
     player_data = player.iloc[0]
     
+    # Fetch team and position
+    team, position = fetch_player_info(player_id)
+    
+    team_display = f"{team}" if team else None
+    if position and team:
+        team_display = f"{team} • {position}"
+    elif position:
+        team_display = position
+    
     return jsonify({
         'success': True,
         'player': {
             'id': str(player_data['id']),
             'name': player_data['full_name'],
-            'team': player_data.get('team_abbreviation', 'N/A') if pd.notna(player_data.get('team_abbreviation')) else 'N/A'
+            'team': team_display,
+            'team_abbr': team,
+            'position': position
         }
     })
 
