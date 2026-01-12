@@ -20,6 +20,23 @@ def load_model(prop_type: str = 'points'):
     return model_data['model'], model_data['feature_names']
 
 
+def get_h2h_games(df: pd.DataFrame, prop_type: str, opponent: str, limit: int = 10):
+    """Extract head-to-head games against specific opponent"""
+    if df is None or len(df) == 0 or not opponent or opponent == 'Unknown':
+        return []
+    
+    # Filter games against this opponent
+    h2h_games = df[df['opponent_team'] == opponent].copy()
+    
+    if len(h2h_games) == 0:
+        return []
+    
+    # Get the stat values (most recent games first)
+    h2h_values = h2h_games[prop_type].tail(limit).tolist()
+    
+    return h2h_values
+
+
 def predict_stat(player_id: str, prop_type: str = 'points', season: str = '2024-25', prop_line: float = None):
     # Load model
     model, feature_names = load_model(prop_type)
@@ -44,6 +61,11 @@ def predict_stat(player_id: str, prop_type: str = 'points', season: str = '2024-
     last_10_games = df_features[prop_type].tail(10).tolist()
     last_5_games = last_10_games[-5:] if len(last_10_games) >= 5 else last_10_games
     
+    # Get head-to-head games
+    opponent = str(latest.get('opponent_team', 'Unknown'))
+    h2h_games = get_h2h_games(df_features, prop_type, opponent, limit=10)
+    h2h_avg = sum(h2h_games) / len(h2h_games) if h2h_games else 0.0
+    
     # Calculate hit rate if prop_line is provided
     hit_rate = None
     if prop_line is not None and len(last_10_games) > 0:
@@ -59,9 +81,11 @@ def predict_stat(player_id: str, prop_type: str = 'points', season: str = '2024-
         'vs_opponent': float(latest.get(f'avg_{prop_type}_vs_opp_last_4', 0)) if pd.notna(latest.get(f'avg_{prop_type}_vs_opp_last_4', 0)) else 0.0,
         'per_min': float(latest.get(f'{prop_type}_per_min', 0)) if pd.notna(latest.get(f'{prop_type}_per_min', 0)) else 0.0,
         'minutes_avg': float(latest.get('avg_minutes_last_5', 0)) if pd.notna(latest.get('avg_minutes_last_5', 0)) else 0.0,
-        'opponent': str(latest.get('opponent_team', 'Unknown')),
+        'opponent': opponent,
         'last_5_games': [float(x) if pd.notna(x) else 0.0 for x in last_5_games],
         'last_10_games': [float(x) if pd.notna(x) else 0.0 for x in last_10_games],
+        'h2h_games': [float(x) if pd.notna(x) else 0.0 for x in h2h_games],
+        'h2h_avg': float(h2h_avg),
         'hit_rate': float(hit_rate) if hit_rate is not None else None
     }
     
@@ -95,7 +119,7 @@ Context:
 - Last 5 games average: {context['recent_avg_5']:.1f}
 - Last 10 games average: {context['recent_avg_10']:.1f}
 - Standard deviation (last 5): {context['std_5']:.1f}
-- vs {context['opponent']} (last 4 games): {context['vs_opponent']:.1f}
+- vs {context['opponent']} (last matchups): {context['h2h_avg']:.1f}
 - Per minute rate: {context['per_min']:.2f}
 - Recent games: {context['last_5_games']}
 - Hit rate over {prop_line}: {context.get('hit_rate', 0)*100:.0f}%
@@ -142,7 +166,7 @@ Keep it conversational and useful for someone making a betting decision."""
 
 The model predicts {prediction:.1f} {prop_type}, which is {diff:.1f} {'above' if prediction > prop_line else 'below'} the line. 
 
-{player_name} has been averaging {avg_recent:.1f} {prop_type} over the last 5 games with {consistency} performance (std dev: {context['std_5']:.1f}). Against this opponent, they've averaged {context['vs_opponent']:.1f} {prop_type} in recent matchups.
+{player_name} has been averaging {avg_recent:.1f} {prop_type} over the last 5 games with {consistency} performance (std dev: {context['std_5']:.1f}). Against this opponent, they've averaged {context['h2h_avg']:.1f} {prop_type} in recent matchups.
 
 This appears to be a {confidence.lower()} confidence play based on recent form and matchup data."""
 
@@ -205,6 +229,8 @@ def get_prediction_with_explanation(
             'last_5_avg': float(last_5_avg),
             'last_10': [float(x) for x in context['last_10_games']],
             'last_10_avg': float(last_10_avg),
+            'h2h': [float(x) for x in context['h2h_games']],
+            'h2h_avg': float(context['h2h_avg']),
             'hit_rate': float(context['hit_rate']) if context['hit_rate'] is not None else None
         },
         'context': {
