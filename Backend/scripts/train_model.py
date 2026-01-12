@@ -70,7 +70,7 @@ def collect_training_data(player_ids, seasons, prop_type):
 
 
 # ------------------------------------------------------------------
-# Feature Preparation
+# Feature Preparation (IMPROVED)
 # ------------------------------------------------------------------
 def prepare_features_and_target(df, prop_type):
     print("\n" + "=" * 60)
@@ -91,12 +91,51 @@ def prepare_features_and_target(df, prop_type):
     if prop_type == "points":
         base_features.extend(["fga_per_min", "fta_per_min"])
 
+    # Only keep features that exist in the dataframe
     feature_cols = [c for c in base_features if c in df.columns]
 
-    df_clean = df[feature_cols + [prop_type]].dropna()
+    print(f"Available features: {len(feature_cols)}/{len(base_features)}")
+    print(f"Samples before cleaning: {len(df)}")
 
-    print(f"Samples before clean: {len(df)}")
-    print(f"Samples after clean:  {len(df_clean)}")
+    # First, remove rows where target is missing
+    df_with_target = df[df[prop_type].notna()].copy()
+    print(f"Samples with valid target: {len(df_with_target)}")
+
+    # Check missing values per feature
+    print("\nMissing values per feature:")
+    for col in feature_cols:
+        missing_count = df_with_target[col].isna().sum()
+        missing_pct = (missing_count / len(df_with_target)) * 100
+        print(f"  {col}: {missing_count} ({missing_pct:.1f}%)")
+
+    # Strategy 1: Fill missing values intelligently instead of dropping
+    df_filled = df_with_target.copy()
+    
+    for col in feature_cols:
+        if col in df_filled.columns:
+            missing_count = df_filled[col].isna().sum()
+            if missing_count > 0:
+                # For rolling averages, use the overall player mean as fallback
+                # For std, use 0 as fallback (no variance assumed)
+                if 'std_' in col:
+                    df_filled[col] = df_filled[col].fillna(0)
+                elif 'avg_' in col or 'per_min' in col:
+                    # Use median of non-null values for this feature
+                    median_val = df_filled[col].median()
+                    df_filled[col] = df_filled[col].fillna(median_val)
+
+    # Now only drop rows if they still have ANY missing features
+    df_clean = df_filled[feature_cols + [prop_type]].dropna()
+
+    print(f"\nSamples after filling: {len(df_filled)}")
+    print(f"Samples after final clean: {len(df_clean)}")
+    print(f"Data retention: {(len(df_clean)/len(df)*100):.1f}%")
+    
+    # Alert if we're losing too much data
+    retention_rate = len(df_clean) / len(df)
+    if retention_rate < 0.5:
+        print("\n⚠️  WARNING: Losing >50% of data during cleaning!")
+        print("Consider adjusting MIN_GAMES_REQUIRED or feature requirements.")
 
     X = df_clean[feature_cols]
     y = df_clean[prop_type]
