@@ -88,8 +88,15 @@ def prepare_features_and_target(df, prop_type):
         "avg_minutes_last_10",
     ]
 
+    # Add stat-specific features
     if prop_type == "points":
         base_features.extend(["fga_per_min", "fta_per_min"])
+    elif prop_type == "blocks":
+        base_features.extend(["blocks_per_min"])
+    elif prop_type == "steals":
+        base_features.extend(["steals_per_min"])
+    elif prop_type == "turnovers":
+        base_features.extend(["turnovers_per_min", "assist_to_turnover"])
 
     # Only keep features that exist in the dataframe
     feature_cols = [c for c in base_features if c in df.columns]
@@ -119,7 +126,7 @@ def prepare_features_and_target(df, prop_type):
                 # For std, use 0 as fallback (no variance assumed)
                 if 'std_' in col:
                     df_filled[col] = df_filled[col].fillna(0)
-                elif 'avg_' in col or 'per_min' in col:
+                elif 'avg_' in col or 'per_min' in col or 'assist_to_turnover' in col:
                     # Use median of non-null values for this feature
                     median_val = df_filled[col].median()
                     df_filled[col] = df_filled[col].fillna(median_val)
@@ -224,8 +231,8 @@ def main():
     csv_path = os.path.join(SCRIPT_DIR, "nba_active_players_2025_26.csv")
     players_df = pd.read_csv(csv_path)
 
-    prop_type = input("Stat to train (points/assists/rebounds): ").strip().lower()
-    if prop_type not in {"points", "assists", "rebounds"}:
+    prop_type = input("Stat to train (points/assists/rebounds/blocks/steals/turnovers): ").strip().lower()
+    if prop_type not in {"points", "assists", "rebounds", "blocks", "steals", "turnovers"}:
         print("✗ Invalid prop type")
         return
 

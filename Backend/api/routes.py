@@ -20,6 +20,9 @@ sys.path.insert(0, scripts_dir)
 from predict_with_explanation import get_prediction_with_explanation
 from fetch_player_data import fetch_player_info
 
+# Define valid prop types
+VALID_PROP_TYPES = ['points', 'assists', 'rebounds', 'blocks', 'steals', 'turnovers']
+
 # Load players data once at startup
 def load_players_csv():
     """Load players CSV with proper path resolution"""
@@ -147,9 +150,10 @@ def predict_prop():
         prop_type = data['prop_type'].lower()
         prop_line = float(data['prop_line'])
         
-        if prop_type not in ['points', 'assists', 'rebounds']:
+        # Validate prop_type
+        if prop_type not in VALID_PROP_TYPES:
             return jsonify({
-                'error': 'prop_type must be one of: points, assists, rebounds'
+                'error': f'prop_type must be one of: {", ".join(VALID_PROP_TYPES)}'
             }), 400
         
         if prop_line <= 0:
@@ -200,7 +204,7 @@ def models_status():
     models_dir = os.path.join(backend_dir, 'models')
     
     status = {}
-    for prop_type in ['points', 'assists', 'rebounds']:
+    for prop_type in VALID_PROP_TYPES:
         model_path = os.path.join(models_dir, f'{prop_type}_model.pkl')
         status[prop_type] = os.path.exists(model_path)
     

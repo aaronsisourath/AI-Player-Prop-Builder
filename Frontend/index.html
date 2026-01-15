@@ -71,6 +71,7 @@
             const [loading, setLoading] = useState(false);
             const [error, setError] = useState(null);
             const [apiHealth, setApiHealth] = useState(false);
+            const [selectedView, setSelectedView] = useState('last5');
 
             // Check API health on mount
             useEffect(() => {
@@ -168,6 +169,7 @@
                     }
 
                     setPrediction(data);
+                    setSelectedView('last5'); // Reset to default view
                 } catch (err) {
                     setError(err.message);
                 } finally {
@@ -176,12 +178,18 @@
             };
 
             const statTypes = [
-                { value: 'PTS', label: 'Points' },
-                { value: 'REB', label: 'Rebounds' },
-                { value: 'AST', label: 'Assists' },
-                { value: 'STL', label: 'Steals' },
-                { value: 'BLK', label: 'Blocks' },
-                { value: 'TOV', label: 'Turnovers' }
+                { value: 'PTS', label: 'Points', emoji: '🎯' },
+                { value: 'REB', label: 'Rebounds', emoji: '🏀' },
+                { value: 'AST', label: 'Assists', emoji: '🤝' },
+                { value: 'STL', label: 'Steals', emoji: '🔒' },
+                { value: 'BLK', label: 'Blocks', emoji: '🚫' },
+                { value: 'TOV', label: 'Turnovers', emoji: '⚠️' }
+            ];
+
+            const viewOptions = [
+                { value: 'last5', label: 'Last 5 Games' },
+                { value: 'last10', label: 'Last 10 Games' },
+                { value: 'h2h', label: 'Head-to-Head' }
             ];
 
             return (
@@ -263,18 +271,19 @@
                                 <label className="block text-sm font-semibold text-gray-700 mb-2">
                                     Stat Type
                                 </label>
-                                <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                                     {statTypes.map(stat => (
                                         <button
                                             key={stat.value}
                                             onClick={() => setStatType(stat.value)}
-                                            className={`py-3 px-4 rounded-lg font-semibold transition ${
+                                            className={`py-3 px-4 rounded-lg font-semibold transition flex items-center justify-center gap-2 ${
                                                 statType === stat.value
-                                                    ? 'bg-blue-600 text-white shadow-lg'
+                                                    ? 'bg-blue-600 text-white shadow-lg transform scale-105'
                                                     : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                             }`}
                                         >
-                                            {stat.label}
+                                            <span>{stat.emoji}</span>
+                                            <span>{stat.label}</span>
                                         </button>
                                     ))}
                                 </div>
@@ -358,86 +367,122 @@
                                     {/* Recent Game Performance Charts */}
                                     {prediction.recent_games && (
                                         <div className="bg-white p-6 rounded-xl border-2 border-gray-200 shadow-lg">
-                                            <div className="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
-                                                <BarChart size={20} />
-                                                Recent Performance Analysis
+                                            <div className="flex items-center justify-between mb-4">
+                                                <div className="text-lg font-bold text-gray-800 flex items-center gap-2">
+                                                    <BarChart size={20} />
+                                                    Performance Analysis
+                                                </div>
+                                                
+                                                {/* View Selector */}
+                                                <div className="flex gap-2">
+                                                    {viewOptions.map(option => (
+                                                        <button
+                                                            key={option.value}
+                                                            onClick={() => setSelectedView(option.value)}
+                                                            className={`px-3 py-1.5 text-sm font-semibold rounded-lg transition ${
+                                                                selectedView === option.value
+                                                                    ? 'bg-blue-600 text-white'
+                                                                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                                            }`}
+                                                        >
+                                                            {option.label}
+                                                        </button>
+                                                    ))}
+                                                </div>
                                             </div>
                                             
-                                            {/* Last 5 Games */}
-                                            <div className="mb-6 pb-6 border-b border-gray-200">
-                                                <div className="flex items-center justify-between mb-3">
-                                                    <span className="text-sm font-semibold text-gray-700">Last 5 Games</span>
-                                                    <span className="text-sm text-gray-600 bg-gray-100 px-3 py-1 rounded-full">
-                                                        Avg: {prediction.recent_games.last_5_avg?.toFixed(1) || 'N/A'}
-                                                    </span>
-                                                </div>
-                                                <div className="flex gap-3 items-end h-32">
-                                                    {prediction.recent_games.last_5?.map((game, idx) => {
-                                                        const maxValue = Math.max(...prediction.recent_games.last_5, parseFloat(line) * 1.5);
-                                                        const heightPercent = (game / maxValue) * 100;
-                                                        const isOver = game >= parseFloat(line);
-                                                        
-                                                        return (
-                                                            <div key={idx} className="flex-1 flex flex-col items-center">
-                                                                <div className="w-full relative group">
-                                                                    <div 
-                                                                        className={`w-full rounded-t-lg transition-all ${
-                                                                            isOver ? 'bg-green-500 hover:bg-green-600' : 'bg-red-500 hover:bg-red-600'
-                                                                        } flex items-end justify-center pb-2`}
-                                                                        style={{height: `${Math.max(heightPercent, 20)}px`}}
-                                                                    >
-                                                                        <span className="text-white text-xs font-bold">{game}</span>
+                                            {/* Last 5 Games View */}
+                                            {selectedView === 'last5' && prediction.recent_games.last_5 && (
+                                                <div>
+                                                    <div className="flex items-center justify-between mb-3">
+                                                        <span className="text-sm font-semibold text-gray-700">Last 5 Games</span>
+                                                        <span className="text-sm text-gray-600 bg-gray-100 px-3 py-1 rounded-full">
+                                                            Avg: {prediction.recent_games.last_5_avg?.toFixed(1) || 'N/A'}
+                                                        </span>
+                                                    </div>
+                                                    <div className="flex gap-3 items-end h-40">
+                                                        {prediction.recent_games.last_5.map((game, idx) => {
+                                                            const maxValue = Math.max(...prediction.recent_games.last_5, parseFloat(line) * 1.5);
+                                                            const heightPercent = (game / maxValue) * 100;
+                                                            const isOver = game >= parseFloat(line);
+                                                            
+                                                            return (
+                                                                <div key={idx} className="flex-1 flex flex-col items-center">
+                                                                    <div className="w-full relative group">
+                                                                        <div 
+                                                                            className={`w-full rounded-t-lg transition-all ${
+                                                                                isOver ? 'bg-green-500 hover:bg-green-600' : 'bg-red-500 hover:bg-red-600'
+                                                                            } flex items-end justify-center pb-2`}
+                                                                            style={{height: `${Math.max(heightPercent, 20)}px`}}
+                                                                        >
+                                                                            <span className="text-white text-sm font-bold">{game}</span>
+                                                                        </div>
+                                                                        <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white px-2 py-1 rounded text-xs opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10">
+                                                                            Game {5-idx}: {game}
+                                                                        </div>
                                                                     </div>
-                                                                    <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white px-2 py-1 rounded text-xs opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
-                                                                        Game {5-idx}: {game}
-                                                                    </div>
+                                                                    <div className="text-center text-xs text-gray-500 mt-2 font-semibold">G{5-idx}</div>
                                                                 </div>
-                                                                <div className="text-center text-xs text-gray-500 mt-2 font-semibold">G{5-idx}</div>
-                                                            </div>
-                                                        );
-                                                    })}
+                                                            );
+                                                        })}
+                                                    </div>
                                                 </div>
-                                            </div>
+                                            )}
 
-                                            {/* Last 10 Games */}
-                                            <div className="mb-6 pb-6 border-b border-gray-200">
-                                                <div className="flex items-center justify-between mb-3">
-                                                    <span className="text-sm font-semibold text-gray-700">Last 10 Games</span>
-                                                    <span className="text-sm text-gray-600 bg-gray-100 px-3 py-1 rounded-full">
-                                                        Avg: {prediction.recent_games.last_10_avg?.toFixed(1) || 'N/A'}
-                                                    </span>
-                                                </div>
-                                                <div className="flex gap-1.5 items-end h-24">
-                                                    {prediction.recent_games.last_10?.map((game, idx) => {
-                                                        const maxValue = Math.max(...prediction.recent_games.last_10, parseFloat(line) * 1.5);
-                                                        const heightPercent = (game / maxValue) * 100;
-                                                        const isOver = game >= parseFloat(line);
-                                                        
-                                                        return (
-                                                            <div key={idx} className="flex-1 flex flex-col items-center">
-                                                                <div className="w-full relative group">
-                                                                    <div 
-                                                                        className={`w-full rounded-t transition-all ${
-                                                                            isOver ? 'bg-green-400 hover:bg-green-500' : 'bg-red-400 hover:bg-red-500'
-                                                                        } flex items-end justify-center pb-1`}
-                                                                        style={{height: `${Math.max(heightPercent, 16)}px`}}
-                                                                    >
-                                                                        <span className="text-white text-xs font-bold">{game}</span>
+                                            {/* Last 10 Games View */}
+                                            {selectedView === 'last10' && prediction.recent_games.last_10 && (
+                                                <div>
+                                                    <div className="flex items-center justify-between mb-3">
+                                                        <span className="text-sm font-semibold text-gray-700">Last 10 Games</span>
+                                                        <span className="text-sm text-gray-600 bg-gray-100 px-3 py-1 rounded-full">
+                                                            Avg: {prediction.recent_games.last_10_avg?.toFixed(1) || 'N/A'}
+                                                        </span>
+                                                    </div>
+                                                    <div className="flex gap-2 items-end h-32">
+                                                        {prediction.recent_games.last_10.map((game, idx) => {
+                                                            const maxValue = Math.max(...prediction.recent_games.last_10, parseFloat(line) * 1.5);
+                                                            const heightPercent = (game / maxValue) * 100;
+                                                            const isOver = game >= parseFloat(line);
+                                                            
+                                                            return (
+                                                                <div key={idx} className="flex-1 flex flex-col items-center">
+                                                                    <div className="w-full relative group">
+                                                                        <div 
+                                                                            className={`w-full rounded-t transition-all ${
+                                                                                isOver ? 'bg-green-400 hover:bg-green-500' : 'bg-red-400 hover:bg-red-500'
+                                                                            } flex items-end justify-center pb-1`}
+                                                                            style={{height: `${Math.max(heightPercent, 16)}px`}}
+                                                                        >
+                                                                            <span className="text-white text-xs font-bold">{game}</span>
+                                                                        </div>
+                                                                        <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white px-2 py-1 rounded text-xs opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10">
+                                                                            Game {10-idx}: {game}
+                                                                        </div>
                                                                     </div>
-                                                                    <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white px-2 py-1 rounded text-xs opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10">
-                                                                        Game {10-idx}: {game}
-                                                                    </div>
+                                                                    <div className="text-center text-xs text-gray-400 mt-1.5">{10-idx}</div>
                                                                 </div>
-                                                                <div className="text-center text-xs text-gray-400 mt-1.5">{10-idx}</div>
-                                                            </div>
-                                                        );
-                                                    })}
+                                                            );
+                                                        })}
+                                                    </div>
                                                 </div>
-                                            </div>
+                                            )}
+
+                                            {/* Head-to-Head View */}
+                                            {selectedView === 'h2h' && (
+                                                <div className="text-center py-8">
+                                                    <div className="text-gray-500 mb-2">
+                                                        <Activity />
+                                                    </div>
+                                                    <p className="text-gray-600 font-medium">Head-to-Head data coming soon</p>
+                                                    <p className="text-sm text-gray-500 mt-1">This will show performance against specific opponents</p>
+                                                </div>
+                                            )}
 
                                             {/* Hit Rate */}
-                                            {prediction.recent_games.hit_rate !== undefined && prediction.recent_games.hit_rate !== null && (
-                                                <div className="bg-gradient-to-r from-blue-50 to-purple-50 p-4 rounded-lg">
+                                            {(selectedView === 'last5' || selectedView === 'last10') && 
+                                             prediction.recent_games.hit_rate !== undefined && 
+                                             prediction.recent_games.hit_rate !== null && (
+                                                <div className="mt-6 bg-gradient-to-r from-blue-50 to-purple-50 p-4 rounded-lg">
                                                     <div className="flex items-center justify-between">
                                                         <div>
                                                             <div className="text-sm text-gray-600 mb-1">Hit Rate (Over {line})</div>
