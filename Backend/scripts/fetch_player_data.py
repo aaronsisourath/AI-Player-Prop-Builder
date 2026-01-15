@@ -2,10 +2,16 @@ import pandas as pd
 from nba_api.stats.endpoints import playergamelog, commonplayerinfo
 from datetime import datetime
 
+# Global timeout setting
+API_TIMEOUT = 5  # Adjust this value (3-10 seconds)
+
 def fetch_player_info(player_id: str):
     """Fetch player's current team and position"""
     try:
-        player_info = commonplayerinfo.CommonPlayerInfo(player_id=player_id)
+        player_info = commonplayerinfo.CommonPlayerInfo(
+            player_id=player_id,
+            timeout=API_TIMEOUT  # Added timeout
+        )
         df = player_info.get_data_frames()[0]
         
         if df.empty:
@@ -21,7 +27,11 @@ def fetch_player_info(player_id: str):
 
 def fetch_player_gamelog(player_id: str, season: str = '2024-25'):
     try:
-        log = playergamelog.PlayerGameLog(player_id=player_id, season=season)
+        log = playergamelog.PlayerGameLog(
+            player_id=player_id, 
+            season=season,
+            timeout=API_TIMEOUT  # Added timeout
+        )
         df = log.get_data_frames()[0]
         return df
     except Exception as e:
