@@ -18,16 +18,3 @@ The prediction engine evaluates every prop based on three core pillars:
 * **AI Model:** Gradient Boosting / Machine Learning logic[cite: 1]
 
 ---
-
-## 🚀 How to Run the Application
-
-This project requires both the **Backend** and **Frontend** to be running at the same time.
-
-### 1. Start the Backend (The Brain)
-Open your terminal and run the following:
-```bash
-# Navigate to the project folder
-cd /Users/aaronsisourath/Desktop/AI-Player-Prop-Builder
-
-# Run the server
-python main.py
